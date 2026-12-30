@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Registro de afiliado · JMA Montezuma</title>
+  <style>
+    :root {
+      --red: #d6102a;
+      --red-bright: #eb1d36;
+      --bg: #f4f5f7;
+      --ink: #181b20;
+      --muted: #6b7280;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--red);
+      display: grid;
+      place-items: center;
+      padding: 16px;
+    }
+    .card {
+      width: 100%;
+      max-width: 420px;
+      background: #fff;
+      border-radius: 22px;
+      padding: 22px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.2);
+    }
+    h1 { margin: 0 0 4px; font-size: 22px; color: var(--ink); text-align: center; }
+    p.sub { margin: 0 0 18px; font-size: 13px; color: var(--muted); text-align: center; }
+    label { display: block; font-size: 13px; font-weight: 600; color: var(--ink); margin: 10px 0 4px; }
+    input {
+      width: 100%;
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid #d1d5db;
+      background: var(--bg);
+      font-size: 15px;
+      color: var(--ink);
+    }
+    input:focus { outline: 2px solid var(--red); border-color: var(--red); background: #fff; }
+    button {
+      width: 100%;
+      margin-top: 16px;
+      padding: 13px;
+      border: 0;
+      border-radius: 12px;
+      background: var(--red-bright);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    button:disabled { opacity: 0.65; cursor: not-allowed; }
+    .msg {
+      margin-top: 12px;
+      font-size: 13px;
+      text-align: center;
+      min-height: 20px;
+      color: var(--ink);
+    }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <h1>JMA MONTEZUMA</h1>
+    <p class="sub">Registro rápido de cliente afiliado</p>
+
+    <form id="customerForm">
+      <label for="cedula">Cédula / ID</label>
+      <input id="cedula" name="cedula" type="text" required autocomplete="off" placeholder="Ej. 8-123-456" />
+
+      <label for="name">Nombre y apellido</label>
+      <input id="name" name="name" type="text" required placeholder="Ingresa tu nombre" />
+
+      <label for="email">Correo electrónico</label>
+      <input id="email" name="email" type="email" required placeholder="correo@ejemplo.com" />
+
+      <button id="submitBtn" type="submit">Registrarme</button>
+      <div id="msg" class="msg" role="status" aria-live="polite"></div>
+    </form>
+  </main>
+
+  <script>
+    const SUPABASE_URL = "https://unyvcingpbhhrfukcuqz.supabase.co";
+    const ENDPOINT_URL = `${SUPABASE_URL}/rest/v1/afiliados`;
+    const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVueXZjaW5ncGJoaHJmdWtjdXF6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc4MTkzMjcsImV4cCI6MjExMzM5NTMyN30.RPg3rGl68Bgz1jRogvAUwmPHt2-VCbPJ3gWD77MYzHQ";
+
+    const form = document.getElementById("customerForm");
+    const submitBtn = document.getElementById("submitBtn");
+    const msg = document.getElementById("msg");
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      msg.textContent = "";
+      submitBtn.disabled = true;
+
+      const payload = {
+        cedula: document.getElementById("cedula").value.trim(),
+        nombre: document.getElementById("name").value.trim(),
+        email: document.getElementById("email").value.trim()
+      };
+
+      try {
+        const res = await fetch(ENDPOINT_URL, {
+          method: "POST",
+          headers: {
+            "apikey": SUPABASE_ANON_KEY,
+            "Authorization": `Bearer ${SUPABASE_ANON_KEY}`,
+            "Content-Type": "application/json",
+            "Prefer": "return=minimal"
+          },
+          body: JSON.stringify(payload)
+        });
+
+        if (res.status === 409) {
+          msg.textContent = "Esa cédula ya está registrada.";
+          return;
+        }
+        if (!res.ok) {
+          const detail = await res.text();
+          throw new Error(`HTTP ${res.status}: ${detail}`);
+        }
+
+        msg.textContent = "Registro enviado. Ya se sincronizará con el POS.";
+        form.reset();
+      } catch (err) {
+        msg.textContent = `No se pudo registrar (${err.message}).`;
+      } finally {
+        submitBtn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
